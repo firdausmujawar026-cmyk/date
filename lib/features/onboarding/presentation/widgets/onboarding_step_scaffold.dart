@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:inclusive_dating/core/theme/app_colors.dart';
+import 'package:inclusive_dating/core/widgets/date2_logo_widget.dart';
+import 'package:inclusive_dating/core/widgets/onboarding_progress_bar.dart';
+import 'package:inclusive_dating/core/widgets/primary_button.dart';
+
+/// Standard step wrapper ensuring consistent layout, spacing, and animations
+class OnboardingStepScaffold extends StatelessWidget {
+  final int currentStep; // 1 to 6
+  final int totalSteps; // 6
+  final String title;
+  final String subtitle;
+  final Widget content;
+  final VoidCallback onNext;
+  final VoidCallback? onBack;
+  final String nextButtonLabel;
+  final bool isLoading;
+  final bool isNextEnabled;
+  final Widget? trailingHeaderAction;
+
+  const OnboardingStepScaffold({
+    super.key,
+    required this.currentStep,
+    this.totalSteps = 6,
+    required this.title,
+    required this.subtitle,
+    required this.content,
+    required this.onNext,
+    this.onBack,
+    this.nextButtonLabel = 'Continue',
+    this.isLoading = false,
+    this.isNextEnabled = true,
+    this.trailingHeaderAction,
+  });
+
+  /// Displays a standard floating validation error snackbar.
+  static void showValidationSnackBar(BuildContext context, String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  /// Pops when this screen was pushed on top of another route; otherwise steps back.
+  static void navigateBack(
+    BuildContext context,
+    VoidCallback fallbackPreviousStep,
+  ) {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      fallbackPreviousStep();
+    }
+  }
+
+  /// Pops with a positive result when pushed on top of another route; otherwise advances.
+  static void navigateForward(
+    BuildContext context,
+    VoidCallback fallbackNextStep,
+  ) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+    } else {
+      fallbackNextStep();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: AppBar(
+          leading: onBack != null
+              ? IconButton(
+                  icon: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? AppColors.borderDark : AppColors.border,
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 16,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  onPressed: onBack,
+                )
+              : null,
+          title: const Date2LogoWidget(height: 24),
+          actions: [
+            if (trailingHeaderAction != null) ...[
+              trailingHeaderAction!,
+              const SizedBox(width: 8),
+            ],
+          ],
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Progress Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: OnboardingProgressBar(
+                  currentStep: currentStep,
+                  totalSteps: totalSteps,
+                ),
+              ),
+
+              // Main Scrollable Content
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      Text(
+                        title,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? AppColors.textPrimaryDark
+                              : AppColors.textPrimary,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: isDark
+                              ? AppColors.textSecondaryDark
+                              : AppColors.textSecondary,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      content,
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Bottom Sticky Action Bar placed in bottomNavigationBar so SnackBars
+        // render above it rather than obscuring the Continue button.
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surfaceDark : AppColors.surface,
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? AppColors.borderDark : AppColors.border,
+                  width: 1.2,
+                ),
+              ),
+            ),
+            child: PrimaryButton(
+              label: nextButtonLabel,
+              onPressed: isNextEnabled ? onNext : null,
+              isLoading: isLoading,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
